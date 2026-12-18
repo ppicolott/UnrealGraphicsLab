@@ -1,6 +1,6 @@
 # UnrealGraphicsLab
 
-A personal graphics lab in **Unreal Engine 5.8**, built with C++ and HLSL.
+A personal graphics lab in **Unreal Engine 5.9**, built with C++ and HLSL.
 
 The first experiment is a set of **holographic trading cards** starring Nina, a corgi. Each card has foil, gold, sparkles and parallax, and you can spin it with the mouse in a small showcase.
 
@@ -83,7 +83,7 @@ Shader math lives in `.ush` files. The material graph only holds parameters, tex
 ## Getting started
 
 **Requirements:**
-- Unreal Engine 5.8.
+- Unreal Engine 5.9.
 - Visual Studio 2022 with the *Game development with C++* workload.
 - [Git LFS](https://git-lfs.com/). Every `.uasset` and `.umap` is stored in LFS.
 
