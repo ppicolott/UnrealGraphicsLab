@@ -132,16 +132,6 @@ float3 Card_GoldSparkles(float2 UV, float Aspect, float3 ViewTS, float Density, 
     return Color * Glint * Intensity * Fade * GoldMask;
 }
 
-float3 Card_Sheen(float2 UV, float3 ViewTS, float Frequency, float Width, float ViewInfluence, float Whiteness)
-{
-    float Phase = (UV.x + UV.y) * Frequency // diagonal stripes
-                + (ViewTS.x + ViewTS.y) * ViewInfluence; // slide with the angle
-    float Dist = abs(frac(Phase) - 0.5);
-    float Band = smoothstep(Width, 0.0, Dist);
-    float3 Color = lerp(GL_Spectrum((frac(Phase) - 0.5) / (2.0 * Width) + 0.5), 1.0, Whiteness);
-    return Band * Color;
-}
-
 // Foil color: tinted metal facing the camera, rainbow towards grazing angles
 // FacetShift breaks the bands into prism crystals (0 = smooth bands)
 float3 Card_HoloFoil(float2 UV, float3 ViewTS, float Frequency, float ViewInfluence,
@@ -297,15 +287,6 @@ float3 Card_BackdropReflection(float3 ReflectionWS, float3 MetalColor, float Met
     return Backdrop * MetalColor * MetalAmount * Amount;
 }
 
-// Soft light that follows the mouse over the card
-float3 Card_Glare(float2 UV, float2 Position, float Radius, float Intensity, float3 Tint, float Amount)
-{
-    float2 Delta = UV - Position; // the card mesh is a square plane, so raw UV is already round
-    // float Falloff = 1.0 - smoothstep(0.0, Radius, length(Delta));
-    float Falloff = exp(-4.0 * dot(Delta, Delta) / (Radius * Radius)); // gaussian: no edge, just fades
-    return Tint * Falloff * Falloff * Intensity * Amount;
-}
-
 // Surface response of the frame and art foil (returns Roughness)
 float Card_Surface(float MetalAmount, float HoloAmount, float ArtFoilAmount, float GoldAmount,
                    float MetalRoughness, float HoloRoughness, float3 MetalNormal, float MetalNormalStrength,
@@ -332,14 +313,6 @@ float Card_Surface(float MetalAmount, float HoloAmount, float ArtFoilAmount, flo
     Normal = normalize(Normal + float3((GrainTilt + RingTilt) * GrainMask, 0.0));
     
     return Roughness;
-}
-
-// Glow from the holo frame, sparkles and sheen, hidden under the text; the glare lights everything
-float3 Card_Emissive(float3 Holo, float HoloIntensity, float HoloAmount, float Sparkles,
-                     float3 Sheen, float3 GoldSparkles, float TextAmount, float3 Reflection, float3 Glare)
-{
-    float3 Glow = Holo * HoloIntensity * HoloAmount + Sparkles + Sheen + GoldSparkles + Reflection;
-    return Glow * (1.0 - TextAmount) + Glare;
 }
 
 // Card color built bottom to top: frame, card, art window, foreground, art foil, overlay, text
