@@ -33,6 +33,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Card")
 	FText Name;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Card|Collection", meta = (ClampMin = 1))
+	int32 CardNumber = 1;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Card")
 	FText Stage = INVTEXT("BASIC");
 	
