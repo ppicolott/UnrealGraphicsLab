@@ -22,3 +22,11 @@ Third-party assets used in UnrealGraphicsLab, grouped by effect.
 | Electric | `electric` (Lightning energy icon) | [sbed](https://opengameart.org/content/95-game-icons) | [game-icons.net](https://game-icons.net/1x1/sbed/electric.html) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Sprout | `sprout` (Grass energy icon) | [Lorc](https://lorcblog.blogspot.com/) | [game-icons.net](https://game-icons.net/1x1/lorc/sprout.html) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Moon | `moon` (Darkness energy icon) | [Lorc](https://lorcblog.blogspot.com/) | [game-icons.net](https://game-icons.net/1x1/lorc/moon.html) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+## App and UI
+
+| Asset | Used as | Author | Source | License |
+|---|---|---|---|---|
+| Holo card icon | `Build/Windows/Application.ico` (Windows executable icon) and `Build/Android/res/drawable-*/icon.png` (Android launcher icon); 1024 px master in `SourceArt/Icons/AppIcon_1024.png` | Paula Picolott (made with Claude), from the favicon of her portfolio site | Original work | All rights reserved |
+| Album icon (two stacked holo cards) | `T_UI_AlbumIcon` (album button in the viewer menu) | Paula Picolott (made with Claude), in the style of the holo card icon | Original work | All rights reserved |
+| Empty slot inset shadow | `T_UI_SlotInset` (9-slice inner shadow of the empty album slots) | Paula Picolott (made with Claude) | Original work | All rights reserved |

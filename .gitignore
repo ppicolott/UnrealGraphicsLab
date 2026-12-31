@@ -67,6 +67,10 @@ Build/*/**
 # Don't ignore icon files in Build
 !Build/**/*.ico
 
+# Android launcher icons
+!Build/Android/res/
+!Build/Android/res/**
+
 # Built data for maps
 *_BuiltData.uasset
 
