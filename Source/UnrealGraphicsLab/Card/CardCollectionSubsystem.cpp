@@ -1,6 +1,8 @@
 #include "CardCollectionSubsystem.h"
 #include "CardCollectionSettings.h"
 #include "CardData.h"
+#include "CardPhotoBooth.h"
+#include "Engine/World.h"
 #include "Engine/AssetManager.h"
 #include "Algo/Sort.h"
 
@@ -94,4 +96,25 @@ void UCardCollectionSubsystem::AddCard(const UCardData* Card, int32 Count)
 		return;
 	}
 	OwnedCounts.FindOrAdd(Card->GetPrimaryAssetId()) += Count;
+}
+
+ACardPhotoBooth* UCardCollectionSubsystem::GetPhotoBooth()
+{
+	if (PhotoBooth.IsValid())
+	{
+		return PhotoBooth.Get();
+	}
+	
+	UWorld* World = GetGameInstance()->GetWorld();
+	if (!World)
+	{
+		return nullptr;
+	}
+	
+	// Far below the level, out of the player's sight (its cards are also visible to scene captures only)
+	static const FVector BoothLocation(0.0, 0.0, -50000.0);
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	PhotoBooth = World->SpawnActor<ACardPhotoBooth>(BoothLocation, FRotator::ZeroRotator, Params);
+	return PhotoBooth.Get();
 }
