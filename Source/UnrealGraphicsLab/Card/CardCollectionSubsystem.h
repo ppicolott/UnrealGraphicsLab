@@ -26,6 +26,15 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Card|Collection")
 	FOnCardsLoaded OnCardsLoaded;
 	
+	UFUNCTION(BlueprintPure, Category = "Card|Collection")
+	bool IsOwned(const UCardData* Card) const;
+	
+	UFUNCTION(BlueprintPure, Category = "Card|Collection")
+	int32 GetOwnedCount(const UCardData* Card) const;
+	
+	UFUNCTION(BlueprintCallable, Category = "Card|Collection")
+	void AddCard(const UCardData* Card, int32 Count = 1);
+	
 private:
 	void HandleCardsLoaded();
 	
@@ -34,4 +43,7 @@ private:
 	
 	TSharedPtr<FStreamableHandle> LoadHandle;
 	bool bCardsLoaded = false;
+	
+	// How many copies of each card the player has (duplicates count)
+	TMap<FPrimaryAssetId, int32> OwnedCounts;
 };

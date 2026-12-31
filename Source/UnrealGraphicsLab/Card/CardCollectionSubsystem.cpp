@@ -1,4 +1,5 @@
 #include "CardCollectionSubsystem.h"
+#include "CardCollectionSettings.h"
 #include "CardData.h"
 #include "Engine/AssetManager.h"
 #include "Algo/Sort.h"
@@ -8,6 +9,14 @@ static const FPrimaryAssetType CardDataType(TEXT("CardData"));
 void UCardCollectionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	
+	for (const FPrimaryAssetId& CardId : GetDefault<UCardCollectionSettings>()->StartingOwnedCards)
+	{
+		if (CardId.IsValid())
+		{
+			++OwnedCounts.FindOrAdd(CardId);
+		}
+	}
 	
 	UAssetManager& AssetManager = UAssetManager::Get();
 	
@@ -61,4 +70,28 @@ void UCardCollectionSubsystem::HandleCardsLoaded()
 	bCardsLoaded = true;
 	UE_LOG(LogTemp, Log, TEXT("Card collection: %d cards loaded"), AllCards.Num());
 	OnCardsLoaded.Broadcast();
+}
+
+int32 UCardCollectionSubsystem::GetOwnedCount(const UCardData* Card) const
+{
+	if (!Card)
+	{
+		return 0;
+	}
+	const int32* Count = OwnedCounts.Find(Card->GetPrimaryAssetId());
+	return Count ? *Count : 0;
+}
+
+bool UCardCollectionSubsystem::IsOwned(const UCardData* Card) const
+{
+	return GetOwnedCount(Card) > 0;
+}
+
+void UCardCollectionSubsystem::AddCard(const UCardData* Card, int32 Count)
+{
+	if (!Card || Count <= 0)
+	{
+		return;
+	}
+	OwnedCounts.FindOrAdd(Card->GetPrimaryAssetId()) += Count;
 }
