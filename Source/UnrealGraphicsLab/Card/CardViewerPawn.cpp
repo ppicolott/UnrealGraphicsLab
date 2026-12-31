@@ -1,8 +1,10 @@
 #include "CardViewerPawn.h"
-
 #include "CardActor.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "CardCollectionWidget.h"
+#include "CardViewerMenuWidget.h"
+#include "Blueprint/UserWidget.h"
 
 ACardViewerPawn::ACardViewerPawn()
 {
@@ -23,6 +25,7 @@ void ACardViewerPawn::NotifyControllerChanged()
 		InputMode.SetHideCursorDuringCapture(false);
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		PlayerController->SetInputMode(InputMode);
+		ShowMenu(*PlayerController);
 	}
 }
 
@@ -38,8 +41,11 @@ void ACardViewerPawn::Tick(float DeltaSeconds)
 	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
 	{
 		HandleKeys(*PlayerController);
-		HandleDrag(*PlayerController);
-		HandleGlare(*PlayerController);
+		if (!IsCollectionOpen())
+		{
+			HandleDrag(*PlayerController);
+			HandleGlare(*PlayerController);
+		}
 	}
 	
 	UpdateSlide(DeltaSeconds);
@@ -164,6 +170,17 @@ void ACardViewerPawn::HandleKeys(APlayerController& PlayerController)
 {
 	auto Pressed = [&PlayerController](const FKey& Key) { return PlayerController.WasInputKeyJustPressed(Key); };
 	
+	if (Pressed(EKeys::C))
+	{
+		ToggleCollection(PlayerController);
+	}
+	
+	// While the album is open, the viewer keys do nothing
+	if (IsCollectionOpen())
+	{
+		return;
+	}
+	
 	if (Pressed(EKeys::Right) || Pressed(EKeys::D))
 	{
 		ShowCard(CurrentIndex + 1, 1);
@@ -229,4 +246,50 @@ void ACardViewerPawn::HandleGlare(APlayerController& PlayerController)
 			Card->SetGlare(UV, bHovering);
 		}
 	}
+}
+
+void ACardViewerPawn::ShowMenu(APlayerController& PlayerController)
+{
+	if (MenuWidget || !MenuWidgetClass)
+	{
+		return;
+	}
+	MenuWidget = CreateWidget<UCardViewerMenuWidget>(&PlayerController, MenuWidgetClass);
+	MenuWidget->OnCollectionClicked.AddDynamic(this, &ACardViewerPawn::HandleCollectionClicked);
+	MenuWidget->AddToViewport(10); // above the album, so its button also closes it
+}
+
+void ACardViewerPawn::HandleCollectionClicked()
+{
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		ToggleCollection(*PlayerController);
+	}
+}
+
+void ACardViewerPawn::ToggleCollection(APlayerController& PlayerController)
+{
+	if (!CollectionWidget)
+	{
+		if (!CollectionWidgetClass)
+		{
+			return;
+		}
+		// Created once, then reused every time the album opens
+		CollectionWidget = CreateWidget<UCardCollectionWidget>(&PlayerController, CollectionWidgetClass);
+	}
+	
+	if (CollectionWidget->IsInViewport())
+	{
+		CollectionWidget->RemoveFromParent();
+	}
+	else
+	{
+		CollectionWidget->AddToViewport(0);
+	}
+}
+
+bool ACardViewerPawn::IsCollectionOpen() const
+{
+	return CollectionWidget && CollectionWidget->IsInViewport();
 }

@@ -7,6 +7,8 @@
 class ACardActor;
 class APlayerController;
 class UCameraComponent;
+class UCardCollectionWidget;
+class UCardViewerMenuWidget;
 
 // Drag with the left mouse button to spin it, R to reset, Right/Left (or D/A) for the next/previous card, mouse wheel to zoom.
 UCLASS()
@@ -51,6 +53,12 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Viewer", meta = (ClampMin = 0))
 	float DragSpeed = 0.4f;
 	
+	UPROPERTY(EditAnywhere, Category = "Viewer|UI")
+	TSubclassOf<UCardViewerMenuWidget> MenuWidgetClass;
+	
+	UPROPERTY(EditAnywhere, Category = "Viewer|UI")
+	TSubclassOf<UCardCollectionWidget> CollectionWidgetClass;
+	
 private:
 	ACardActor* GetCard(int32 Index) const;
 	FVector GetShowcaseCenter() const;
@@ -77,4 +85,17 @@ private:
 	FVector2D LastMousePosition = FVector2D::ZeroVector;
 	
 	void HandleGlare(APlayerController& PlayerController);
+	
+	void ShowMenu(APlayerController& PlayerController);
+	void ToggleCollection(APlayerController& PlayerController);
+	bool IsCollectionOpen() const;
+	
+	UFUNCTION()
+	void HandleCollectionClicked();
+	
+	UPROPERTY()
+	TObjectPtr<UCardViewerMenuWidget> MenuWidget;
+	
+	UPROPERTY()
+	TObjectPtr<UCardCollectionWidget> CollectionWidget;
 };
