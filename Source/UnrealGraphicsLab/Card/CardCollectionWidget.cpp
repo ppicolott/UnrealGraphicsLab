@@ -44,21 +44,22 @@ void UCardCollectionWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 	
-	// Only recompute when the width changes (window resized, phone rotated)
-	const float ListWidth = CardTileView->GetCachedGeometry().GetLocalSize().X;
-	if (ListWidth > 0.0f && !FMath::IsNearlyEqual(ListWidth, LastListWidth))
+	// Only recompute when the size changes (window resized, phone rotated)
+	const FVector2D ListSize = CardTileView->GetCachedGeometry().GetLocalSize();
+	if (ListSize.X > 0.0 && !ListSize.Equals(LastListSize, 0.5))
 	{
-		LastListWidth = ListWidth;
-		UpdateEntrySize(ListWidth);
+		LastListSize = ListSize;
+		UpdateEntrySize(ListSize);
 	}
 }
 
-void UCardCollectionWidget::UpdateEntrySize(float ListWidth)
+void UCardCollectionWidget::UpdateEntrySize(const FVector2D& ListSize)
 {
 	static constexpr float CardAspect = 88.0f / 63.0f; // height / width of a trading card
 	
-	const float Usable = FMath::Max(ListWidth - ScrollbarReserve, 1.0f);
-	const int32 Columns = FMath::Max(1, FMath::CeilToInt(Usable / MaxEntryWidth));
+	const float Usable = FMath::Max(static_cast<float>(ListSize.X) - ScrollbarReserve, 1.0f);
+	const bool bPortrait = ListSize.Y > ListSize.X;
+	const int32 Columns = bPortrait ? PortraitColumns : FMath::Max(1, FMath::CeilToInt(Usable / MaxEntryWidth));
 	const float EntryWidth = FMath::FloorToFloat(Usable / Columns);
 	
 	CardTileView->SetEntryWidth(EntryWidth);
