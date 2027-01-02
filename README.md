@@ -68,11 +68,13 @@ Everything below is procedural, in [`Shaders/Card/Card.ush`](Shaders/Card/Card.u
 - **Loaded on demand:** each card points to its thumbnail with a soft reference. A slot loads the texture asynchronously when it shows the card, and releases it when it is recycled for another card or when the album closes.
 - **Baked thumbnails:** the first version photographed the cards at runtime, and the photos stayed in memory until the level ended. I replaced it with small textures (504×704, BC7, 384 KB each) baked in the editor, so the memory used by thumbnails follows what is on screen and not the size of the collection.
 
-On a 9:16 phone screen, the 9 cards of the set fit in three big columns.
+I took these screenshots on PC, in windows with the proportions of each screen. I still need to test the album on a real phone, and I will add a screenshot from the device when the Android build is ready.
 
-<img src="docs/media/album.jpg" alt="Collection album on a phone-sized screen, with three columns and the whole set visible" height="480">
+In a 9:16 window, like a phone, the 9 cards of the set fit in three big columns.
 
-The same 4:3 screen in both orientations. In landscape the whole set fits, and in portrait the grid keeps three big columns and scrolls.
+<img src="docs/media/album.jpg" alt="Collection album in a phone-shaped window on PC, with three columns and the whole set visible" height="480">
+
+The same 4:3 proportion, like a tablet, in both orientations. In landscape the whole set fits, and in portrait the grid keeps three big columns and scrolls.
 
 <img src="docs/media/album_landscape.jpg" alt="Collection album in landscape, with seven columns" height="360"> <img src="docs/media/album_portrait.jpg" alt="Collection album in portrait, with three columns and a scrollbar" height="360">
 
