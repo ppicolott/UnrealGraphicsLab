@@ -63,5 +63,9 @@ void UCardCollectionWidget::UpdateEntrySize(const FVector2D& ListSize)
 	const float EntryWidth = FMath::FloorToFloat(Usable / Columns);
 	
 	CardTileView->SetEntryWidth(EntryWidth);
+	
+	// Changing the entry size doesn't update the scrollbar by itself
+	CardTileView->RequestRefresh();
+	
 	CardTileView->SetEntryHeight(FMath::FloorToFloat(EntryWidth * CardAspect));
 }

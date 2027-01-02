@@ -31,7 +31,7 @@ protected:
 	
 	// Width kept free for the TileView's scrollbar, so the last column doesn't wrap
 	UPROPERTY(EditAnywhere, Category = "Album|Grid", meta = (ClampMin = 0))
-	float ScrollbarReserve = 16.0f;
+	float ScrollbarReserve = 24.0f;
 	
 private:
 	// Columns and entry size from the TileView's current size (height follows the card's 63:88 proportion)
