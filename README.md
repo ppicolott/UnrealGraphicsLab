@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b20e2937-93ff-4b68-b574-fa66ad048c63
 ## Highlights
 
 ### Card surface
-Everything below is procedural, in [`Shaders/Card/Card.ush`](Shaders/Card/Card.ush), unless a painted mask is noted.
+Everything below is procedural, in [`Shaders/Card/Card.ush`](Shaders/Card/Card.ush) and the Material Functions of `M_Card`, unless a painted mask is noted.
 
 **Rainbow holo foil**
 - The spectrum shifts with the view angle.
@@ -62,13 +62,30 @@ Everything below is procedural, in [`Shaders/Card/Card.ush`](Shaders/Card/Card.u
 - **Procedural backdrop** ([`Backdrop.ush`](Shaders/Card/Backdrop.ush)): gradient, glow band, twinkling stars, shooting stars, rising fBm fog and a vignette.
 - **Lighting:** a SkyLight with an HDRI cubemap for reflections, Lumen, and manual exposure, so the foil looks the same on every card.
 
+### Collection album
+- A full-screen grid (`UTileView`) with every card of the set. The cards I own show their picture and how many copies I have, and the missing ones show an empty slot with the card number.
+- The grid adapts to the screen, with as many columns as fit in landscape and a fixed number of big columns in portrait.
+- **Loaded on demand:** each card points to its thumbnail with a soft reference. A slot loads the texture asynchronously when it shows the card, and releases it when it is recycled for another card or when the album closes.
+- **Baked thumbnails:** the first version photographed the cards at runtime, and the photos stayed in memory until the level ended. I replaced it with small textures (504×704, BC7, 384 KB each) baked in the editor, so the memory used by thumbnails follows what is on screen and not the size of the collection.
+
+<img src="docs/media/album.jpg" alt="Collection album in portrait, with five owned cards and four empty slots" width="360">
+
+### Thumbnail bake tool
+- An editor-only module (`GraphicsLabEditor`) adds **Bake Card Thumbnails** to the right-click menu of the card Data Assets.
+- It photographs the real card with an orthographic Scene Capture, using the showcase's lights and exposure, then saves the texture and links it to the card.
+
+### What I would do in production
+This project is offline and has 9 cards, so everything ships with the game. None of the points below is implemented here. In a live game with thousands of cards, I would
+- keep the card art and the thumbnails on a server or CDN, download them on demand and keep a limited cache on the device. The soft references are where that would plug in.
+- let the server decide which cards a player owns and what comes out of a booster, because anything decided on the device can be tampered with.
+
 ### Cinematics
 - **Hero shots** are rendered with **Movie Render Queue**: 1080p60, 8 temporal samples per frame.
 - The level sequence is `Cinematics/LS_Card_HeroShots` in `Maps/L_Card_Cinematic`. It has one camera per shot and cards keyed in and out.
 
 ## How it is built
 
-Shader math lives in `.ush` files. The material graph only holds parameters, textures and **Custom** nodes that call those functions. The `GraphicsLabShaders` module maps the project's `Shaders/` folder to the `/GraphicsLab` virtual path at startup.
+Shader math lives in `.ush` files. `M_Card` is split into **Material Functions**, one per block. The simple ones use native nodes, and the others wrap a **Custom** node that calls the `.ush` code. The `GraphicsLabShaders` module maps the project's `Shaders/` folder to the `/GraphicsLab` virtual path at startup.
 
 | Path | What is there |
 |---|---|
@@ -76,7 +93,8 @@ Shader math lives in `.ush` files. The material graph only holds parameters, tex
 | `Shaders/Card/Card.ush` | Card front: layout, foil, gold, sparkles, sheen, glare, final color/roughness/emissive |
 | `Shaders/Card/CardBack.ush` | Card back: symbols, metal, multichrome swirls |
 | `Shaders/Card/Backdrop.ush` | Showcase backdrop |
-| `Source/UnrealGraphicsLab/Card/` | `ACardActor`, `ACardViewerPawn`, `UCardData`, `UCardTextWidget`, `UCardEnergyIconWidget` |
+| `Source/UnrealGraphicsLab/Card/` | `ACardActor`, `ACardViewerPawn`, `UCardData`, `UCardTextWidget`, `UCardEnergyIconWidget`, and the album (`UCardCollectionSubsystem`, `UCardCollectionWidget`, `UCardCollectionEntryWidget`) |
+| `Source/GraphicsLabEditor/` | Editor-only thumbnail bake tool |
 | `Content/GraphicsLab/Card/` | Materials (`M_Card` and one instance per card), Data Assets, Blueprints, UI, maps and cinematics |
 | `SourceArt/` | Source images (git-ignored, kept locally) |
 
@@ -100,6 +118,11 @@ Shader math lives in `.ush` files. The material graph only holds parameters, tex
 | Right / Left or D / A | Next / previous card |
 | Mouse wheel | Zoom |
 | R | Reset the card |
+| C, or the album button | Open / close the album |
+
+**Baking the thumbnails** (after changing a card's art or text):
+1. Open `L_Card_Showcase` and wait for it to finish loading.
+2. Select the cards in `Content/GraphicsLab/Card/Data`, right-click and choose **Bake Card Thumbnails**.
 
 **Rendering the hero shots:**
 1. Open `L_Card_Cinematic`.
