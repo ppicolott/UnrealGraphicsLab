@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
 #include "GameFramework/Actor.h"
 #include "CardActor.generated.h"
 
@@ -93,10 +94,16 @@ protected:
 	
 private:
 	void UpdateMaterial();
-	void RedrawText() const;
+	void RedrawText();
 	
 	UPROPERTY(Transient)
 	TObjectPtr<UTextureRenderTarget2D> TextTarget;
+	
+	// Created once and reused for every card this actor shows. DuplicateTransient: Play makes its own copy
+	UPROPERTY(Transient, DuplicateTransient)
+	TObjectPtr<UCardTextWidget> TextWidget;
+	
+	FTSTicker::FDelegateHandle RedrawHandle;
 	
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> CardMaterial;

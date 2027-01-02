@@ -6,7 +6,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "Kismet/KismetRenderingLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "Containers/Ticker.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Engine/StaticMesh.h"
 
@@ -37,8 +36,10 @@ void ACardActor::RefreshCard()
 	UpdateMaterial();
 	RedrawText();
 	
-	// Textures and shaders may still be compiling when the level opens, so draw again shortly after
-	FTSTicker::GetCoreTicker().AddTicker(
+	// Textures and shaders may still be compiling when the level opens, so draw again shortly after.
+	// Only the latest request counts: changing cards quickly doesn't pile up redraws
+	FTSTicker::RemoveTicker(RedrawHandle);
+	RedrawHandle = FTSTicker::GetCoreTicker().AddTicker(
 			FTickerDelegate::CreateWeakLambda(this, [this](float)
 			{
 				RedrawText();
@@ -119,7 +120,7 @@ void ACardActor::UpdateMaterial()
 	CardMesh->SetMaterial(0, CardMaterial);
 }
 
-void ACardActor::RedrawText() const
+void ACardActor::RedrawText()
 {
 	if (!FSlateApplication::IsInitialized())
 	{
@@ -131,7 +132,10 @@ void ACardActor::RedrawText() const
 		return;
 	}
 
-	UCardTextWidget* TextWidget = CreateWidget<UCardTextWidget>(GetWorld(), TextWidgetClass);
+	if (!TextWidget)
+	{
+		TextWidget = CreateWidget<UCardTextWidget>(GetWorld(), TextWidgetClass);
+	}
 	if (!TextWidget)
 	{
 		return;
