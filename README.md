@@ -58,6 +58,7 @@ Everything below is procedural, in [`Shaders/Card/Card.ush`](Shaders/Card/Card.u
 
 ### Showcase
 - **`ACardViewerPawn`:** a fixed camera with drag-to-spin, a pack-opening slide between cards, and zoom.
+- **Two actors for the whole set:** I reuse two card actors for any number of cards, and I preload only the art of the next and previous ones.
 - **Mouse glare:** a ray-plane intersection turns the mouse position into card UVs, and the glare follows with a small delay.
 - **Procedural backdrop** ([`Backdrop.ush`](Shaders/Card/Backdrop.ush)): gradient, glow band, twinkling stars, shooting stars, rising fBm fog and a vignette.
 - **Lighting:** a SkyLight with an HDRI cubemap for reflections, Lumen, and manual exposure, so the foil looks the same on every card.
