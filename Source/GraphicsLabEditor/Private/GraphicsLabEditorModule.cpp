@@ -1,9 +1,8 @@
 ﻿#include "Card/CardData.h"
+#include "CardThumbnailBaker.h"
 #include "ContentBrowserMenuContexts.h"
 #include "Modules/ModuleManager.h"
 #include "ToolMenus.h"
-
-DEFINE_LOG_CATEGORY_STATIC(LogGraphicsLabEditor, Log, All);
 
 class FGraphicsLabEditorModule : public IModuleInterface
 {
@@ -44,11 +43,7 @@ private:
                 {
                         return;
                 }
-                
-                for (const UCardData* Card : Context->LoadSelectedObjects<UCardData>())
-                {
-                        UE_LOG(LogGraphicsLabEditor, Display, TEXT("Selected to bake: %s"), *Card->GetName());
-                }
+                CardThumbnailBaker::Bake(Context->LoadSelectedObjects<UCardData>());
         }
 };
 

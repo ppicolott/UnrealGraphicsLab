@@ -82,6 +82,7 @@ void ACardActor::SetGlare(FVector2D InUV, bool bInHovering)
 void ACardActor::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	RestRotation = CardMesh->GetRelativeRotation().Quaternion();
 	RefreshCard();
 }
 

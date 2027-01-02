@@ -57,6 +57,10 @@ ACardPhotoBooth::ACardPhotoBooth()
 	// Photos only when asked, and only of the card being photographed
 	Capture->bCaptureEveryFrame = false;
 	Capture->bCaptureOnMovement = false;
+	
+	// Without a persistent state the renderer ignores the exposure, and the photos come out dark
+	Capture->bAlwaysPersistRenderingState = true;
+	
 	Capture->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
 	
 	// Tonemapped like the main view (the exposure comes from the level in CopyLevelPostProcess)
@@ -73,10 +77,27 @@ ACardPhotoBooth::ACardPhotoBooth()
 void ACardPhotoBooth::BeginPlay()
 {
 	Super::BeginPlay();
-	
+	Prepare();
+}
+
+void ACardPhotoBooth::Prepare()
+{
 	CopyLevelPostProcess();
 	ThumbnailCard = SpawnCard(GetActorLocation(), ThumbnailFrame);
 	LiveCard = SpawnCard(GetActorLocation() + LiveCardOffset, LiveFrame);
+}
+
+void ACardPhotoBooth::Destroyed()
+{
+	// The cards go away with the booth, without marking the level as changed
+	for (ACardActor* Card : { ThumbnailCard.Get(), LiveCard.Get() })
+	{
+		if (Card)
+		{
+			Card->Destroy(/*bNetForce*/false, /*bShouldModifyLevel*/false);
+		}
+	}
+	Super::Destroyed();
 }
 
 void ACardPhotoBooth::CopyLevelPostProcess()
@@ -109,6 +130,7 @@ ACardActor* ACardPhotoBooth::SpawnCard(const FVector& Center, FCardFrame& OutFra
 	
 	FActorSpawnParameters Params;
 	Params.Owner = this;
+	Params.ObjectFlags |= RF_Transient; // never saved with the level
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	ACardActor* Card = GetWorld()->SpawnActor<ACardActor>(CardClass, FTransform::Identity, Params);
 	if (!Card)
@@ -159,6 +181,7 @@ void ACardPhotoBooth::Photograph(ACardActor* Card, const FCardFrame& Frame, UTex
 	Capture->ClearShowOnlyComponents();
 	Capture->ShowOnlyActorComponents(Card);
 	Capture->TextureTarget = Target;
+	Capture->bCameraCutThisFrame = true; // nothing from the previous card's photo leaks into this one
 	Capture->CaptureScene();
 }
 

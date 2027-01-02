@@ -36,9 +36,12 @@ public:
 	
 	// Photographs the cached thumbnails again (card.Booth.Retake in the console)
 	void RetakeThumbnails();
-
+	
+	void Prepare();
+	
 protected:
 	virtual void BeginPlay() override;
+	virtual void Destroyed() override;
 	
 	UPROPERTY(VisibleAnywhere, Category = "Photo Booth")
 	TObjectPtr<USceneCaptureComponent2D> Capture;

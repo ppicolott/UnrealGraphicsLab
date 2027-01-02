@@ -15,7 +15,9 @@ public class GraphicsLabEditor : ModuleRules
                 "Slate",
                 "SlateCore",
                 "ToolMenus",
-                "ContentBrowser"
+                "ContentBrowser",
+                "UnrealEd",
+                "AssetRegistry"
             }
         );
     }

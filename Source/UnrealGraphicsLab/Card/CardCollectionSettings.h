@@ -10,6 +10,7 @@ UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Card Collection"))
 class UNREALGRAPHICSLAB_API UCardCollectionSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()
+	
 public:
 	// Cards the player owns when the game starts (until boosters and saving/loading exist)
 	UPROPERTY(Config, EditAnywhere, Category = "Collection", meta = (AllowedTypes = "CardData"))
@@ -21,5 +22,5 @@ public:
 	
 	// Size of each album thumbnail (63:88, like the card). Big enough for a 220 px slot on a high-DPI screen
 	UPROPERTY(Config, EditAnywhere, Category = "Album")
-	FIntPoint ThumbnailSize = FIntPoint(378, 528);
+	FIntPoint ThumbnailSize = FIntPoint(504, 704);
 };
