@@ -8,6 +8,9 @@ public class UnrealGraphicsLab : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		
+		// Lets the editor module include this module's headers ("Card/CardData.h")
+		PublicIncludePaths.Add(ModuleDirectory);
+		
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 		
 		PrivateDependencyModuleNames.AddRange(new string[] { "UMG", "Slate", "SlateCore", "DeveloperSettings" });

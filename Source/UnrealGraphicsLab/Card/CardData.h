@@ -6,6 +6,7 @@
 #include "CardData.generated.h"
 
 class UMaterialInterface;
+class UTexture2D;
 
 USTRUCT(BlueprintType)
 struct FCardAttack
@@ -68,4 +69,8 @@ public:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Card|Visuals")
 	TObjectPtr<UMaterialInterface> UIMaterial;
+	
+	// Small baked picture of the whole card for the album, loaded only while a slot shows it
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Card|Visuals")
+	TSoftObjectPtr<UTexture2D> Thumbnail;
 };

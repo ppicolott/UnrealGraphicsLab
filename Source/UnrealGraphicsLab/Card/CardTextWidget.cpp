@@ -1,5 +1,4 @@
 #include "CardTextWidget.h"
-
 #include "CardData.h"
 #include "CardEnergyIconWidget.h"
 #include "Components/TextBlock.h"
