@@ -2,7 +2,7 @@
 #include "AssetCompilingManager.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Card/CardData.h"
-#include "Card/CardPhotoBooth.h"
+#include "CardPhotoBooth.h"
 #include "ContentStreaming.h"
 #include "Editor.h"
 #include "Engine/Texture2D.h"
@@ -83,16 +83,15 @@ void CardThumbnailBaker::Bake(const TArray<UCardData*>& Cards)
         // The first photo only makes the engine ask for each card's shaders and textures
         for (UCardData* Card : Cards)
         {
-                Booth->GetThumbnail(Card);
+                Booth->Photograph(Card);
         }
         FAssetCompilingManager::Get().FinishAllCompilation();
         IStreamingManager::Get().StreamAllResources();
-        Booth->RetakeThumbnails();
         
         TArray<UPackage*> Packages;
         for (UCardData* Card : Cards)
         {
-                UTextureRenderTarget2D* Photo = Booth->GetThumbnail(Card);
+                UTextureRenderTarget2D* Photo = Booth->Photograph(Card);
                 UTexture2D* Texture = Photo ? FindOrCreateTexture(Card) : nullptr;
                 
                 if (!Texture || !CopyPhoto(Photo, Texture))

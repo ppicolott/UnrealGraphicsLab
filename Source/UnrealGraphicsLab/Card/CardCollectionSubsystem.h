@@ -5,7 +5,6 @@
 #include "Engine/StreamableManager.h"
 #include "CardCollectionSubsystem.generated.h"
 
-class ACardPhotoBooth;
 class UCardData;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnCardsLoaded);
@@ -36,9 +35,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Card|Collection")
 	void AddCard(const UCardData* Card, int32 Count = 1);
 	
-	// The booth that photographs cards for the album, spawned in the current world the first time it's needed
-	ACardPhotoBooth* GetPhotoBooth();
-	
 private:
 	void HandleCardsLoaded();
 	
@@ -50,7 +46,4 @@ private:
 	
 	// How many copies of each card the player has (duplicates count)
 	TMap<FPrimaryAssetId, int32> OwnedCounts;
-	
-	// Weak: the booth belongs to its level and goes away with it (a new one is spawned in the next level)
-	TWeakObjectPtr<ACardPhotoBooth> PhotoBooth;
 };
