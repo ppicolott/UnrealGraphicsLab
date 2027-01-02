@@ -64,8 +64,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Card", meta = (ClampMin = 0, ClampMax = 3))
 	int32 RetreatCost = 1;
 	
+	// The card's full art. Soft, so having the card's data in memory doesn't bring its big textures along
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Card|Visuals")
-	TObjectPtr<UMaterialInterface> CardMaterial;
+	TSoftObjectPtr<UMaterialInterface> CardMaterial;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Card|Visuals")
 	TObjectPtr<UMaterialInterface> UIMaterial;

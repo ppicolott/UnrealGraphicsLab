@@ -8,7 +8,9 @@ class ACardActor;
 class APlayerController;
 class UCameraComponent;
 class UCardCollectionWidget;
+class UCardData;
 class UCardViewerMenuWidget;
+struct FStreamableHandle;
 
 // Drag with the left mouse button to spin it, R to reset, Right/Left (or D/A) for the next/previous card, mouse wheel to zoom.
 UCLASS()
@@ -26,8 +28,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Viewer")
 	TObjectPtr<UCameraComponent> Camera;
 	
+	// The card actor to spawn (BP_Card). Two of them show the whole set, no matter how many cards it has
 	UPROPERTY(EditAnywhere, Category = "Viewer")
-	TArray<TObjectPtr<ACardActor>> Cards;
+	TSubclassOf<ACardActor> CardClass;
 	
 	UPROPERTY(EditAnywhere, Category = "Viewer|Zoom", meta = (ClampMin = 0, Units = "Centimeters"))
 	float ViewDistance = 450.0f;
@@ -60,10 +63,12 @@ protected:
 	TSubclassOf<UCardCollectionWidget> CollectionWidgetClass;
 	
 private:
-	ACardActor* GetCard(int32 Index) const;
+	ACardActor* SpawnCard();
+	UCardData* GetCardData(int32 Index) const;
 	FVector GetShowcaseCenter() const;
 	
 	void LayOutCards();
+	void PreloadNeighbors();
 	void ShowCard(int32 Index, int32 Direction);
 	void UpdateSlide(float DeltaSeconds);
 	void FinishSlide();
@@ -77,7 +82,20 @@ private:
 	float CurrentViewDistance = 0.0f;
 	int32 CurrentIndex = 0;
 	
-	int32 OutgoingIndex = INDEX_NONE;
+	// Every card of the set, in album order
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UCardData>> CardSet;
+	
+	UPROPERTY(Transient)
+	TObjectPtr<ACardActor> CurrentCard;
+	
+	// Slides out while the current card slides in, and stays hidden the rest of the time
+	UPROPERTY(Transient)
+	TObjectPtr<ACardActor> OtherCard;
+	
+	// Keeps the art of the next and previous cards in memory, so changing cards doesn't wait for the disk
+	TSharedPtr<FStreamableHandle> NeighborsHandle;
+	
 	float SlideAlpha = 1.0f;
 	int32 SlideDirection = 1;
 	

@@ -101,7 +101,9 @@ void ACardActor::UpdateMaterial()
 		BackMesh->SetMaterial(0, BackMaterial);
 	}
 	
-	if (!CardData || !CardData->CardMaterial)
+	// The card's art only enters memory here, when a card actually shows it
+	UMaterialInterface* Material = CardData ? CardData->CardMaterial.LoadSynchronous() : nullptr;
+	if (!Material)
 	{
 		return;
 	}
@@ -112,7 +114,7 @@ void ACardActor::UpdateMaterial()
 				this, TextResolution.X, TextResolution.Y, RTF_RGBA8_SRGB, FLinearColor::Transparent);
 	}
 	
-	CardMaterial = UMaterialInstanceDynamic::Create(CardData->CardMaterial, this);
+	CardMaterial = UMaterialInstanceDynamic::Create(Material, this);
 	CardMaterial->SetTextureParameterValue(TEXT("TextLayer"), TextTarget);
 	CardMesh->SetMaterial(0, CardMaterial);
 }

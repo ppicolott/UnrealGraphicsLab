@@ -1,10 +1,17 @@
 #include "CardViewerPawn.h"
 #include "CardActor.h"
+#include "CardCollectionSubsystem.h"
+#include "CardData.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "CardCollectionWidget.h"
 #include "CardViewerMenuWidget.h"
 #include "Blueprint/UserWidget.h"
+#include "Engine/AssetManager.h"
+#include "Engine/GameInstance.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 
 ACardViewerPawn::ACardViewerPawn()
 {
@@ -56,18 +63,16 @@ void ACardViewerPawn::UpdateZoom(float DeltaSeconds)
 {
 	CurrentViewDistance = FMath::FInterpTo(CurrentViewDistance, TargetViewDistance, DeltaSeconds, ZoomSpeed);
 	
-	if (SlideAlpha >= 1.0f)
+	if (CurrentCard && SlideAlpha >= 1.0f)
 	{
-		if (ACardActor* Card = GetCard(CurrentIndex))
-		{
-			Card->PlaceFacing(GetShowcaseCenter(), -Camera->GetForwardVector());
-		}
+		CurrentCard->PlaceFacing(GetShowcaseCenter(), -Camera->GetForwardVector());
 	}
 }
 
-ACardActor* ACardViewerPawn::GetCard(int32 Index) const
+UCardData* ACardViewerPawn::GetCardData(int32 Index) const
 {
-	return Cards.IsValidIndex(Index) ? Cards[Index].Get() : nullptr;
+	const int32 Num = CardSet.Num();
+	return Num > 0 ? CardSet[(Index % Num + Num) % Num].Get() : nullptr; // wrap around both ends
 }
 
 FVector ACardViewerPawn::GetShowcaseCenter() const
@@ -75,45 +80,87 @@ FVector ACardViewerPawn::GetShowcaseCenter() const
 	return Camera->GetComponentLocation() + Camera->GetForwardVector() * CurrentViewDistance;
 }
 
+ACardActor* ACardViewerPawn::SpawnCard()
+{
+	FActorSpawnParameters Params;
+	Params.Owner = this;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ACardActor* Card = GetWorld()->SpawnActor<ACardActor>(CardClass, FTransform::Identity, Params);
+	if (Card)
+	{
+		Card->SetActorHiddenInGame(true);
+	}
+	return Card;
+}
+
 void ACardViewerPawn::LayOutCards()
 {
+	const UCardCollectionSubsystem* Collection = GetGameInstance()->GetSubsystem<UCardCollectionSubsystem>();
+	if (!CardClass || !Collection || !Collection->AreCardsLoaded())
+	{
+		return; // the card data is still loading: Tick tries again on the next frame
+	}
+	bLaidOut = true;
+	
 	TargetViewDistance = FMath::Clamp(ViewDistance, MinViewDistance, MaxViewDistance);
 	CurrentViewDistance = TargetViewDistance;
 	
-	for (int32 Index = 0; Index < Cards.Num(); ++Index)
+	CardSet = TArray<TObjectPtr<UCardData>>(Collection->GetAllCards());
+	CurrentCard = SpawnCard();
+	OtherCard = SpawnCard();
+	if (!CurrentCard || CardSet.IsEmpty())
 	{
-		if (ACardActor* Card = GetCard(Index))
+		return;
+	}
+	
+	CurrentCard->SetCardData(GetCardData(CurrentIndex));
+	CurrentCard->PlaceFacing(GetShowcaseCenter(), -Camera->GetForwardVector());
+	CurrentCard->SetActorHiddenInGame(false);
+	PreloadNeighbors();
+}
+
+void ACardViewerPawn::PreloadNeighbors()
+{
+	TArray<FSoftObjectPath> Paths;
+	for (const int32 Offset : { -1, 1 })
+	{
+		const UCardData* Neighbor = GetCardData(CurrentIndex + Offset);
+		if (Neighbor && !Neighbor->CardMaterial.IsNull())
 		{
-			Card->ResetUserRotation();
-			Card->PlaceFacing(GetShowcaseCenter(), -Camera->GetForwardVector());
-			Card->SetActorHiddenInGame(Index != CurrentIndex);
+			Paths.AddUnique(Neighbor->CardMaterial.ToSoftObjectPath());
 		}
 	}
 	
-	bLaidOut = true;
+	// Ask for the new neighbors before letting go of the old ones, so art they share stays in memory
+	const TSharedPtr<FStreamableHandle> OldHandle = NeighborsHandle;
+	NeighborsHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths);
+	if (OldHandle)
+	{
+		OldHandle->CancelHandle();
+	}
 }
 
 void ACardViewerPawn::ShowCard(int32 Index, int32 Direction)
 {
-	if (Cards.Num() < 2)
+	if (CardSet.Num() < 2 || !CurrentCard || !OtherCard)
 	{
 		return;
 	}
 	
 	FinishSlide();
 	
-	OutgoingIndex = CurrentIndex;
-	CurrentIndex = (Index % Cards.Num() + Cards.Num()) % Cards.Num(); // wrap around both ends
+	// The card on screen becomes the one that leaves, and the hidden one comes in with the new data
+	Swap(CurrentCard, OtherCard);
+	CurrentIndex = (Index % CardSet.Num() + CardSet.Num()) % CardSet.Num(); // wrap around both ends
 	SlideDirection = Direction;
 	SlideAlpha = 0.0f;
 	bDragging = false;
 	
-	if (ACardActor* Incoming = GetCard(CurrentIndex))
-	{
-		Incoming->ResetUserRotation();
-		Incoming->SetActorHiddenInGame(false);
-	}
+	CurrentCard->SetCardData(GetCardData(CurrentIndex));
+	CurrentCard->ResetUserRotation();
+	CurrentCard->SetActorHiddenInGame(false);
 	
+	PreloadNeighbors();
 	UpdateSlide(0.0f);
 }
 
@@ -131,14 +178,8 @@ void ACardViewerPawn::UpdateSlide(float DeltaSeconds)
 	const FVector Slide = Camera->GetRightVector() * (-SlideDirection * SlideDistance);
 	const FVector ToViewer = -Camera->GetForwardVector();
 	
-	if (ACardActor* Incoming = GetCard(CurrentIndex))
-	{
-		Incoming->PlaceFacing(Center + Slide * (Eased - 1.0f), ToViewer);
-	}
-	if (ACardActor* Outgoing = GetCard(OutgoingIndex))
-	{
-		Outgoing->PlaceFacing(Center + Slide * Eased, ToViewer);
-	}
+	CurrentCard->PlaceFacing(Center + Slide * (Eased - 1.0f), ToViewer);
+	OtherCard->PlaceFacing(Center + Slide * Eased, ToViewer);
 	
 	if (SlideAlpha >= 1.0f)
 	{
@@ -148,21 +189,11 @@ void ACardViewerPawn::UpdateSlide(float DeltaSeconds)
 
 void ACardViewerPawn::FinishSlide()
 {
-	const FVector ToViewer = -Camera->GetForwardVector();
+	CurrentCard->PlaceFacing(GetShowcaseCenter(), -Camera->GetForwardVector());
 	
-	if (ACardActor* Incoming = GetCard(CurrentIndex))
-	{
-		Incoming->PlaceFacing(GetShowcaseCenter(), ToViewer);
-	}
+	OtherCard->SetActorHiddenInGame(true);
+	OtherCard->ResetUserRotation();
 	
-	if (ACardActor* Outgoing = GetCard(OutgoingIndex))
-	{
-		Outgoing->SetActorHiddenInGame(true);
-		Outgoing->ResetUserRotation();
-		Outgoing->PlaceFacing(GetShowcaseCenter(), ToViewer);
-	}
-	
-	OutgoingIndex = INDEX_NONE;
 	SlideAlpha = 1.0f;
 }
 
@@ -199,12 +230,9 @@ void ACardViewerPawn::HandleKeys(APlayerController& PlayerController)
 		TargetViewDistance = FMath::Min(TargetViewDistance + ZoomStep, MaxViewDistance);
 	}
 	
-	if (Pressed(EKeys::R))
+	if (Pressed(EKeys::R) && CurrentCard)
 	{
-		if (ACardActor* Card = GetCard(CurrentIndex))
-		{
-			Card->ResetUserRotation();
-		}
+		CurrentCard->ResetUserRotation();
 	}
 }
 
@@ -221,11 +249,10 @@ void ACardViewerPawn::HandleDrag(APlayerController& PlayerController)
 		return;
 	}
 	
-	ACardActor* Card = GetCard(CurrentIndex);
-	if (bDragging && Card)
+	if (bDragging && CurrentCard)
 	{
 		const FVector2D Delta = MousePosition - LastMousePosition;
-		Card->AddUserRotation(-Delta.X * DragSpeed, -Delta.Y * DragSpeed);
+		CurrentCard->AddUserRotation(-Delta.X * DragSpeed, -Delta.Y * DragSpeed);
 	}
 	
 	bDragging = true;
@@ -234,18 +261,18 @@ void ACardViewerPawn::HandleDrag(APlayerController& PlayerController)
 
 void ACardViewerPawn::HandleGlare(APlayerController& PlayerController)
 {
+	if (!CurrentCard || !OtherCard)
+	{
+		return;
+	}
+	
 	FVector RayOrigin, RayDirection;
 	const bool bHasRay = SlideAlpha >= 1.0f && PlayerController.DeprojectMousePositionToWorld(RayOrigin, RayDirection);
 	
-	for (int32 Index = 0; Index < Cards.Num(); ++Index)
-	{
-		if (ACardActor* Card = GetCard(Index))
-		{
-			FVector2D UV = FVector2D::ZeroVector;
-			const bool bHovering = bHasRay && Index == CurrentIndex && Card->TraceCardUV(RayOrigin, RayDirection, UV);
-			Card->SetGlare(UV, bHovering);
-		}
-	}
+	FVector2D UV = FVector2D::ZeroVector;
+	const bool bHovering = bHasRay && CurrentCard->TraceCardUV(RayOrigin, RayDirection, UV);
+	CurrentCard->SetGlare(UV, bHovering);
+	OtherCard->SetGlare(FVector2D::ZeroVector, false);
 }
 
 void ACardViewerPawn::ShowMenu(APlayerController& PlayerController)
